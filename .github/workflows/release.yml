@@ -11,8 +11,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.13'
       - name: Проверка и сборка
@@ -36,7 +36,7 @@ jobs:
               for p in sorted(root.rglob("*")):
                   if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc":
                       z.write(p, p.as_posix())
-              for name in ("README.md", "CHANGELOG.md", "hacs.json"):
+              for name in ("README.md", "LICENSE", "CHANGELOG.md", "hacs.json"):
                   z.write(name)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               print(f"tag={tag}", file=out)
@@ -50,6 +50,6 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Релиз уже существует; перезапись запрещена."
-            exit 1
+            exit 0
           fi
           gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" --title "$TAG" --notes-file CHANGELOG.md --prerelease
