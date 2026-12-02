@@ -1,3 +1,11 @@
 # Brand images
 
-Original neutral water meter icon, distributed under the project MIT license. No third-party corporate logo is included in this version. PNG icon assets: 256 and 512 px. Home Assistant uses the icon as the logo fallback.
+This directory contains the local brand assets for the `mosobleirc` custom integration.
+
+Files included:
+- `icon.png` (256x256)
+- `icon@2x.png` (512x512)
+- `logo.png`
+- `logo@2x.png`
+
+Home Assistant 2026.3+ can use these images directly for custom integrations.
