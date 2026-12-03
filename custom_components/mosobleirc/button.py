@@ -2,12 +2,14 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.components import persistent_notification
 from .common import MeterEntity, discover_entities
 from .guard import value_for
+from .schedule import is_open, NIGHT_MESSAGE
 
 class Send(MeterEntity,ButtonEntity):
     def __init__(self,c,mid): super().__init__(c,mid,'send','Передать показания')
     @property
     def available(self):
         if not super().available: return False
+        if not self.coordinator.can_send(self.mid): return True
         try: value_for(self.row,self.source,self.coordinator.entry.options.get('max_delta',50))
         except (ValueError,KeyError): return False
         return True
@@ -17,8 +19,12 @@ class Preview(MeterEntity,ButtonEntity):
     def __init__(self,c,mid): super().__init__(c,mid,'preview','Проверить готовность к отправке')
     async def async_press(self):
         c=self.coordinator
-        await c.async_refresh()
-        if not c.last_update_success or not self.row: message='Не удалось обновить данные счётчика.'
+        if not is_open(): message=NIGHT_MESSAGE
+        else:
+            await c.async_refresh()
+            message=None
+        if message is not None: pass
+        elif not c.can_send(self.mid) or not self.row: message='Нет свежих данных счётчика. Передача приостановлена.'
         else:
             info=self.row['valueSendInfo']; p=info.get('willBeCountForPeriod') or {}; key=f'{self.mid}:{p.get("year")}-{p.get("month")}'
             try:

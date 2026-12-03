@@ -7,7 +7,7 @@ class Flag(MeterEntity,BinarySensorEntity):
     @property
     def is_on(self):
         info=self.row.get('valueSendInfo',{})
-        if self.key=='allowed': return bool(info.get('isAbleToSendMeterValues') and info.get('isInAllowedPeriod') and not info.get('isAutomaticModeOnly') and not info.get('isValueSentForCurrentPeriod'))
+        if self.key=='allowed': return bool(self.coordinator.can_send(self.mid) and info.get('isAbleToSendMeterValues') and info.get('isInAllowedPeriod') and not info.get('isAutomaticModeOnly') and not info.get('isValueSentForCurrentPeriod'))
         return info.get('isValueSentForCurrentPeriod')
 
 async def async_setup_entry(hass,entry,async_add_entities):

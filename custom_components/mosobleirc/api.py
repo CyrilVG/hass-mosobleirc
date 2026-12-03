@@ -51,7 +51,8 @@ class Api:
                 rows = await self.request('GET',f'/api/api/clients/meters/for-item/{oid}')
                 if not isinstance(rows,list): raise ApiError('Unexpected meters response')
                 for row in rows:
-                    meters[str(row['meter']['id'])] = {**row,'object_name':item.get('name',oid)}
+                    meters[str(row['meter']['id'])] = {**row,'object_name':item.get('name',oid),'object_id':oid}
+            except AuthError: raise
             except ApiError as e: errors[oid] = str(e)
         return {'meters':meters,'errors':errors}
 

@@ -28,7 +28,7 @@ class Meter(CoordinatorEntity,SensorEntity):
     def extra_state_attributes(self):
         row=self.coordinator.data['meters'].get(self.mid,{})
         m=row.get('meter',{}); i=row.get('valueSendInfo',{}); last=m.get('lastValue') or {}
-        return {'meter_id':self.mid,'number':m.get('number'),'type':m.get('type'),'object':row.get('object_name'),'verification_deadline':m.get('attorneyDeadline'),'last_received':last.get('receivedDate'),'status':last.get('status'),'period':i.get('meterIndicationDate'),'settlement_period':i.get('willBeCountForPeriod'),'can_send':i.get('isAbleToSendMeterValues'),'in_allowed_period':i.get('isInAllowedPeriod'),'sent':i.get('isValueSentForCurrentPeriod'),'source':self.coordinator.entry.options.get('source_'+self.mid)}
+        return {'meter_id':self.mid,'number':m.get('number'),'type':m.get('type'),'object':row.get('object_name'),'verification_deadline':m.get('attorneyDeadline'),'last_received':last.get('receivedDate'),'status':last.get('status'),'period':i.get('meterIndicationDate'),'settlement_period':i.get('willBeCountForPeriod'),'can_send':self.coordinator.can_send(self.mid) and i.get('isAbleToSendMeterValues'),'in_allowed_period':i.get('isInAllowedPeriod'),'sent':i.get('isValueSentForCurrentPeriod'),'source':self.coordinator.entry.options.get('source_'+self.mid)}
 
 class Status(CoordinatorEntity,SensorEntity):
     _attr_name='МосОблЕИРЦ — ошибки объектов'
@@ -38,6 +38,21 @@ class Status(CoordinatorEntity,SensorEntity):
     def native_value(self): return len(self.coordinator.data['errors'])
     @property
     def extra_state_attributes(self): return {'errors':self.coordinator.data['errors']}
+
+class ServerStatus(CoordinatorEntity,SensorEntity):
+    _attr_name='МосОблЕИРЦ — состояние сервера'
+    def __init__(self,c):
+        super().__init__(c)
+        self._attr_unique_id=c.entry.entry_id+'_server_status'
+    @property
+    def native_value(self): return self.coordinator.status
+    @property
+    def extra_state_attributes(self):
+        c=self.coordinator
+        return {'Последнее успешное обновление':c.last_good,
+                'Следующий запрос':c.next_request.isoformat() if c.next_request else None,
+                'Возраст данных, мин':round((dt_util.utcnow()-datetime.fromisoformat(c.last_good)).total_seconds()/60) if c.last_good else None,
+                'Режим работы':'06:00–23:00 МСК'}
 
 class Detail(MeterEntity,SensorEntity):
     def __init__(self,c,mid,key,name,kind=None):
@@ -64,7 +79,7 @@ class Detail(MeterEntity,SensorEntity):
 
 async def async_setup_entry(hass,entry,async_add_entities):
     c=entry.runtime_data
-    async_add_entities([Status(c)])
+    async_add_entities([Status(c),ServerStatus(c)])
     def factory(c,mid):
         entities=[Meter(c,mid),Detail(c,mid,'received','Дата последней передачи','timestamp'),Detail(c,mid,'verification','Поверка до','date'),Detail(c,mid,'start','Начало приёма','date'),Detail(c,mid,'end','Конец приёма','date')]
         if supported(c.data['meters'][mid]):
